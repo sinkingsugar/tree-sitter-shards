@@ -152,12 +152,19 @@ module.exports = grammar({
       $._expression
     ),
 
-    // Named parameters - parameter name followed by colon
+    // Named parameters - uppercase identifier with colon (atomic like Pest's $)
     named_parameter: $ => seq(
-      field('name', /[A-Za-z][a-zA-Z0-9-]*/),
-      ':',
+      field('name', $.param_name),
       field('value', $._expression)
     ),
+
+    // Parameter names - atomic token including the colon
+    param_name: $ => token(seq(
+      /[A-Z][a-zA-Z0-9_.-]*/,
+      ':',
+      // Negative lookahead for :: (enum syntax)
+      /(?!:)/
+    )),
 
     // Parameter list for templates
     parameter_list: $ => seq(
