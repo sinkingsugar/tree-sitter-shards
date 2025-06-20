@@ -151,9 +151,9 @@ module.exports = grammar({
       $._expression
     ),
 
-    // Named parameters - parameter name followed by colon
+    // Named parameters - parameter name followed by colon (with lookahead)
     named_parameter: $ => seq(
-      field('name', /[A-Za-z][a-zA-Z0-9-]*/),
+      field('name', token(seq(/[A-Za-z][a-zA-Z0-9-]*/, lookahead(':')))),
       ':',
       field('value', $._expression)
     ),
