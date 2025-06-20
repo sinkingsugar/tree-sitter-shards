@@ -147,7 +147,7 @@ module.exports = grammar({
     ),
 
     _argument: $ => choice(
-      $.named_parameter,
+      prec(2, $.named_parameter),
       $._expression
     ),
 
