@@ -56,7 +56,10 @@ module.exports = grammar({
       '@define',
       '(',
       $.identifier,
-      $._expression,
+      choice(
+        $._expression,
+        $.type_declaration
+      ),
       ')'
     ),
 
