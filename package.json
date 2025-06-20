@@ -1,0 +1,21 @@
+{
+  "name": "tree-sitter-shards",
+  "version": "1.0.0",
+  "description": "Tree-sitter grammar for Shards data flow programming language",
+  "main": "bindings/node",
+  "keywords": ["parser", "shards", "data-flow", "programming-language"],
+  "author": "Giovanni <giovanni@fragcolor.com>",
+  "license": "MIT",
+  "dependencies": {
+    "nan": "^2.14.0"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "^0.20.0"
+  },
+  "tree-sitter": [
+    {
+      "scope": "source.shards",
+      "file-types": ["shards"]
+    }
+  ]
+}
