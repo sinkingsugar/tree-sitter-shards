@@ -12,6 +12,7 @@ module.exports = grammar({
     [$.table, $.block],
     [$.sequence, $.parameter_list],
     [$.shard_name, $.function_call],
+    [$._item, $._expression],
   ],
 
   rules: {
