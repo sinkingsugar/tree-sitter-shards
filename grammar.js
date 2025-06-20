@@ -111,6 +111,7 @@ module.exports = grammar({
       $.identifier,
       $.parenthesized_expression,
       $.sub_block,
+      $.type_declaration,
     ),
 
     // Pipe expressions - core of Shards data flow
