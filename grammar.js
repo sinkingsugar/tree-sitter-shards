@@ -151,9 +151,9 @@ module.exports = grammar({
 
     // Named parameters - parameter name followed by colon
     named_parameter: $ => seq(
-      /[A-Za-z][a-zA-Z0-9-]*/,
+      field('name', /[A-Za-z][a-zA-Z0-9-]*/),
       ':',
-      $._expression
+      field('value', $._expression)
     ),
 
     // Parameter list for templates
