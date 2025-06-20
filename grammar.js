@@ -158,9 +158,6 @@ module.exports = grammar({
       field('value', $._expression)
     ),
 
-    // Parameter names - specifically for named parameters
-    parameter_name: $ => token(prec(1, seq(/[A-Za-z][a-zA-Z0-9-]*/, /\s*/, ':'))),
-
     // Parameter list for templates
     parameter_list: $ => seq(
       '[',
