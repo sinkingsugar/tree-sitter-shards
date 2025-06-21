@@ -223,7 +223,7 @@ module.exports = grammar({
     upp_iden: $ => token(seq(
       optional('_'),
       /[A-Z]/,
-      /[A-Z0-9_.-!]*/
+      /[A-Z0-9_.!-]*/
     )),
 
     // General identifiers for table keys etc
