@@ -1,0 +1,33 @@
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# Rust
+target/
+Cargo.lock
+
+# Tree-sitter generated files
+src/
+binding.gyp
+bindings/
+
+# Test files
+test*.shs
+*.wasm
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backup files
+.edits_backup/
