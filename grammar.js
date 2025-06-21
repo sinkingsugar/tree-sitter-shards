@@ -197,7 +197,7 @@ module.exports = grammar({
 
     table_entry: $ => seq(
       $.table_key,
-      $._block
+      $._value
     ),
 
     table_key: $ => choice(
