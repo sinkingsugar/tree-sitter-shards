@@ -53,6 +53,17 @@ module.exports = grammar({
       $.shards_block,     // { ... }
     ),
 
+    // Value - for use in tables and other contexts where take_* isn't valid
+    _value: $ => choice(
+      $.func_call,        // @include("file")
+      $.eval_expr,        // #(expression)
+      $.expr,             // (expression)
+      $.shard_call,       // Log, Math.Add(1), etc.
+      $.literal,          // strings, numbers, etc.
+      $.var_name,         // variable references
+      $.shards_block,     // { ... }
+    ),
+
     // Function calls with @ prefix - @include, @define, @wire, etc.
     func_call: $ => prec.right(seq(
       '@',
