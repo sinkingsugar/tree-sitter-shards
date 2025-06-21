@@ -104,112 +104,152 @@ module.exports = grammar({
       '}'
     ),
 
-    // All literal types
-    literal: $ => choice(
-      $.string,
-      $.float_vector,
-      $.int_vector,
-      $.number,
-      $.hex_number,
+    // Take table - var:key:key...
+    take_table: $ => seq(
+      $.var_name,
+      repeat1(seq(':', $.iden))
+    ),
+
+    // Take sequence - var:index:index...
+    take_seq: $ => seq(
+      $.var_name,
+      repeat1(seq(':', $.integer))
+    ),
+
+    // Value - matches .pest Value rule
+    value: $ => choice(
+      $.take_table,
+      $.take_seq,
+      $.const_value,
+      $.shard,
+      $.enum,
+      $.shards,
+      $.eval_expr,
+      $.expr,
+      $.func,
+    ),
+
+    // Const value - matches .pest ConstValue rule
+    const_value: $ => choice(
+      $.none,
       $.boolean,
-      $.null,
-      $.sequence,
+      $.var_name,
+      $.number,
+      $.string,
+      $.seq,
       $.table,
+      $.enum,
     ),
 
-    // String literals
-    string: $ => /"(?:\\.|[^\\"])*"/,
-
-    // Float vectors
-    float_vector: $ => seq(
-      /@f[234]/,
-      '(',
-      optional(seq(
-        $.number,
-        repeat(seq(/\s+/, $.number))
-      )),
-      ')'
-    ),
-
-    // Int vectors
-    int_vector: $ => seq(
-      /@i[234]/,
-      '(',
-      optional(seq(
-        $.integer,
-        repeat(seq(/\s+/, $.integer))
-      )),
-      ')'
-    ),
-
-    // Numbers - supporting both integers and floats
-    number: $ => /\d*\.?\d+/,
-    integer: $ => /\d+/,
-    
-    // Hex numbers - hexadecimal literals
-    hex_number: $ => /0x[a-fA-F0-9]+/,
-
-    // Booleans - true/false literals
+    // All literal types
+    none: $ => choice('none', 'null'),
     boolean: $ => choice('true', 'false'),
 
-    // Null values - none/null literals
-    null: $ => choice('none', 'null'),
+    // Numbers - supporting integers, floats, and hex
+    number: $ => choice(
+      $.hexadecimal,
+      $.float,
+      $.integer,
+    ),
+
+    hexadecimal: $ => token(seq('0x', /[0-9a-fA-F]+/)),
+    float: $ => token(seq(
+      optional(choice('+', '-', '~')),
+      /\d+/,
+      '.',
+      /\d+/
+    )),
+    integer: $ => token(seq(
+      optional(choice('+', '-', '~')),
+      /\d+/
+    )),
+
+    // String literals - simple and complex
+    string: $ => choice(
+      $.simple_string,
+      $.complex_string,
+    ),
+
+    simple_string: $ => token(seq(
+      '"',
+      repeat(choice(
+        seq('\\', /./),,
+        /[^"]/
+      )),
+      '"'
+    )),
+
+    complex_string: $ => token(seq(
+      '"""',
+      repeat(/[^"]/),
+      '"""'
+    )),
 
     // Sequences - [item1 item2 ...]
-    sequence: $ => seq(
+    seq: $ => seq(
       '[',
-      optional(seq(
-        $._expression,
-        repeat(seq(/\s+/, $._expression))
-      )),
+      repeat($.value),
       ']'
     ),
 
-    // Tables - JSON-like {key: value, key2: value2} - MUST have key:value structure
-    table: $ => prec(2, seq(
+    // Tables - {key: value key2: value2} - higher precedence than shards
+    table: $ => prec(1, seq(
       '{',
-      $.table_entry,
-      repeat(seq(optional(','), $.table_entry)),
+      repeat($.table_entry),
       '}'
     )),
 
     table_entry: $ => seq(
-      choice($.identifier, $.string),
-      ':',
-      $._expression
+      $.table_key,
+      $.value
     ),
 
-    // Built-in decorators
-    decorator: $ => /@[a-z][a-zA-Z0-9-]*/,
-
-    // Type definitions for @type declarations
-    type_definition: $ => seq(
-      '{',
-      optional(seq(
-        $.type_field,
-        repeat(seq(/\s+/, $.type_field))
-      )),
-      '}'
+    table_key: $ => choice(
+      seq($.none, ':'),
+      seq($.iden, /(?!::)/, ':'), // Not followed by ::
+      seq($.var_name, ':'),
+      seq($.const_value, ':'),
     ),
 
-    type_field: $ => seq(
-      $.identifier,
-      ':',
-      $.type_name
+    // Enums - UPPER::variant
+    enum: $ => token(seq(
+      /[A-Z][A-Z0-9_]*/,
+      '::',
+      /[A-Z0-9_]+/
+    )),
+
+    // Identifiers
+    // Uppercase identifiers for shards and param names
+    upp_iden: $ => token(seq(
+      optional('_'),
+      /[A-Z]/,
+      /[A-Z0-9_.-!]*/
+    )),
+
+    // General identifiers for table keys etc
+    iden: $ => token(seq(
+      choice(/[A-Za-z]/, '_', '*'),
+      /[A-Z0-9_.-]*/
+    )),
+
+    // Variable names - lowercase with namespaces
+    var_name: $ => seq(
+      $.low_iden,
+      repeat(seq('/', $.low_iden))
     ),
 
-    // Type names used in type definitions
-    type_name: $ => choice(
-      'Type::String',
-      'Type::Int',
-      'Type::Float',
-      'Type::Bool',
-      'Type::Sequence',
-      'Type::Table',
-      'Type::None',
-    ),
-
-    // Identifiers - lowercase with hyphens, supporting namespaces
-    identifier: $ => /[a-z][a-zA-Z0-9-]*(?:\/[a-zA-Z0-9-]+)*/,
+    // Lowercase identifiers
+    low_iden: $ => token(choice(
+      seq(
+        optional('_'),
+        /[a-z]/,
+        /[A-Z0-9_.-]*/
+      ),
+      seq(
+        '$',
+        /[A-Z0-9]/,
+        /[A-Z0-9_.-]*/
+      )
+    )),
   }
 });
