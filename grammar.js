@@ -70,10 +70,10 @@ module.exports = grammar({
     parens: $ => seq('(', repeat($._statement), ')'),
 
     // Shard calls - Log, Math.Add(1), Assert.Is(true), etc.
-    shard_call: $ => seq(
+    shard_call: $ => prec.right(seq(
       $.shard_name,
       optional($.params)
-    ),
+    )),
 
     // Shard names - uppercase, can have dots for namespaces
     shard_name: $ => /[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*/,
