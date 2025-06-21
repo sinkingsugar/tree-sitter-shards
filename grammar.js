@@ -26,12 +26,12 @@ module.exports = grammar({
     comment: $ => token(seq(';', /.*/)),
 
     // Assignment: value = var, value >= var, etc.
-    assignment: $ => seq(
+    assignment: $ => prec.right(seq(
       $.pipeline,
       $.assign_op,
       $.var_name,
       optional('|')
-    ),
+    )),
 
     assign_op: $ => choice('=', '>=', '>>', '>'),
 
