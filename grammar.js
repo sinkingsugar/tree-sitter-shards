@@ -34,11 +34,11 @@ module.exports = grammar({
     assign_op: $ => choice('=', '>=', '>>', '>'),
 
     // Pipeline - the core: value | Shard | Shard(params) | etc.
-    pipeline: $ => seq(
+    pipeline: $ => prec.left(seq(
       optional('|'),
       $._block,
       repeat(seq('|', $._block))
-    ),
+    )),
 
     // Block - any single element in a pipeline
     _block: $ => choice(
