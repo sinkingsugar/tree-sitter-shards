@@ -173,7 +173,7 @@ module.exports = grammar({
     simple_string: $ => token(seq(
       '"',
       repeat(choice(
-        seq('\\', /./),,
+        seq('\\', /./),
         /[^"]/
       )),
       '"'
