@@ -184,7 +184,7 @@ module.exports = grammar({
     // Sequences [item1 item2 ...]
     sequence: $ => seq(
       '[',
-      repeat($._block),
+      repeat($._value),
       ']'
     ),
 
