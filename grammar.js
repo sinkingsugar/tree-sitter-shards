@@ -4,31 +4,22 @@ module.exports = grammar({
   extras: $ => [
     /\s/,
     $.comment,
+    ',', // Commas are optional whitespace in Shards
   ],
 
   conflicts: $ => [
-    [$.pipe_expression, $.assignment_expression],
-    [$.function_call, $.shard_name],
-    [$.table, $.block],
-    [$.sequence, $.parameter_list],
-    [$.shard_name, $.function_call],
-    [$._item, $._expression],
-    [$.named_parameter, $.shard_name],
+    [$.shard, $.param_name],
   ],
 
   rules: {
-    source_file: $ => repeat($._item),
+    // Program is the root rule matching the .pest grammar
+    program: $ => seq(
+      repeat($._statement)
+    ),
 
-    _item: $ => choice(
-      $.wire_declaration,
-      $.template_declaration,
-      $.define_declaration,
-      $.mesh_declaration,
-      $.schedule_declaration,
-      $.run_declaration,
-      $.type_declaration,
-      $.expression_statement,
-      $.comment,
+    _statement: $ => choice(
+      $.assignment,
+      $.pipeline,
     ),
 
     // Comments
