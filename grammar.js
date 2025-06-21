@@ -54,11 +54,11 @@ module.exports = grammar({
     ),
 
     // Function calls with @ prefix - @include, @define, @wire, etc.
-    func_call: $ => seq(
+    func_call: $ => prec.right(seq(
       '@',
       $.var_name,
       optional($.params)
-    ),
+    )),
 
     // Eval expressions #(...)
     eval_expr: $ => seq('#', $.parens),
