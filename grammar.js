@@ -205,7 +205,7 @@ module.exports = grammar({
 
     table_key: $ => choice(
       seq($.none, ':'),
-      seq($.iden, /(?!::)/, ':'), // Not followed by ::
+      seq($.iden, ':'), // Tree-sitter will handle precedence
       seq($.var_name, ':'),
       seq($.const_value, ':'),
     ),
