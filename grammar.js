@@ -22,170 +22,86 @@ module.exports = grammar({
       $.pipeline,
     ),
 
-    // Comments
+    // Comments - semicolon to end of line
     comment: $ => token(seq(';', /.*/)),
 
-    // Wire declarations: @wire(name { ... })
-    wire_declaration: $ => seq(
-      '@wire',
-      '(',
-      $.identifier,
+    // Assignment - matches .pest Assignment rule
+    assignment: $ => seq(
+      optional($.pipeline), // Optional pipeline before assignment
+      $.assign_op,
+      $.var_name,
+      optional('|') // Optional pipe after assignment
+    ),
+
+    assign_op: $ => choice('=', '>=', '>>', '>'),
+
+    // Pipeline - core data flow with | operator
+    pipeline: $ => seq(
+      optional('|'),
       $.block,
-      ')'
+      repeat(seq('|', $.block))
     ),
 
-    // Template declarations: @template(name [params] { ... })
-    template_declaration: $ => seq(
-      '@template',
+    // Block - matches .pest Block rule
+    block: $ => choice(
+      $.func,
+      $.eval_expr,
+      $.expr,
+      $.enum,
+      $.shard,
+      $.take_table,
+      $.take_seq,
+      $.const_value,
+      $.shards,
+    ),
+
+    // Function calls with @ prefix
+    func: $ => seq(
+      '@',
+      $.var_name,
+      optional($.params)
+    ),
+
+    // Eval expressions #(...)
+    eval_expr: $ => seq('#', $.round_parens),
+
+    // Regular expressions (...)
+    expr: $ => $.round_parens,
+
+    // Round parentheses containing sequence
+    round_parens: $ => seq('(', repeat($._statement), ')'),
+
+    // Shard calls - uppercase identifiers with optional params
+    shard: $ => seq(
+      $.upp_iden,
+      optional($.params)
+    ),
+
+    // Parameters in parentheses
+    params: $ => seq(
       '(',
-      $.identifier,
-      optional($.parameter_list),
-      $.block,
+      repeat($.param),
       ')'
     ),
 
-    // Define declarations: @define(name value)
-    define_declaration: $ => seq(
-      '@define',
-      '(',
-      $.identifier,
-      $._expression,
-      ')'
+    // Individual parameter
+    param: $ => seq(
+      optional($.param_name),
+      $.value
     ),
 
-    // Mesh declarations: @mesh(name)
-    mesh_declaration: $ => seq(
-      '@mesh',
-      '(',
-      $.identifier,
-      ')'
-    ),
-
-    // Schedule declarations: @schedule(mesh wire)
-    schedule_declaration: $ => seq(
-      '@schedule',
-      '(',
-      $.identifier,
-      $.identifier,
-      ')'
-    ),
-
-    // Run declarations: @run(mesh FPS: number)
-    run_declaration: $ => seq(
-      '@run',
-      '(',
-      $.identifier,
-      optional(seq(
-        $.named_parameter,
-      )),
-      ')'
-    ),
-
-    // Type declarations: @type({ ... })
-    type_declaration: $ => seq(
-      '@type',
-      '(',
-      $.type_definition,
-      ')'
-    ),
-
-    // Expression statements
-    expression_statement: $ => $._expression,
-
-    _expression: $ => choice(
-      $.pipe_expression,
-      $.assignment_expression,
-      $.function_call,
-      $.shard_name,
-      $.literal,
-      $.identifier,
-      $.parenthesized_expression,
-      $.sub_block,
-      $.type_declaration,
-    ),
-
-    // Pipe expressions - core of Shards data flow
-    pipe_expression: $ => prec.left(1, seq(
-      $._expression,
-      '|',
-      $._expression
-    )),
-
-    // Assignment expressions with all Shards operators
-    assignment_expression: $ => choice(
-      prec.right(2, seq($._expression, '=', $.identifier)),   // immutable: value = var
-      prec.right(2, seq($._expression, '>=', $.identifier)),  // mutable: value >= var
-      prec.right(2, seq($._expression, '>', $.identifier)),   // update: new-value > var
-      prec.right(2, seq($._expression, '>>', $.identifier)),  // append: value >> seq-var
-    ),
-
-    // Function calls (Shards) - Capitalized names with arguments
-    function_call: $ => prec(1, seq(
-      $.shard_name,
-      $.argument_list
-    )),
-
-    // Shard names - Capitalized names with optional namespace
-    shard_name: $ => /[A-Z][a-zA-Z0-9]*(?:\.[A-Z][a-zA-Z0-9]*)*/,
-
-    // Argument list with named and positional parameters
-    argument_list: $ => seq(
-      '(',
-      optional(seq(
-        $._argument,
-        repeat(seq(optional(','), $._argument))
-      )),
-      ')'
-    ),
-
-    _argument: $ => choice(
-      prec(2, $.named_parameter),
-      $._expression
-    ),
-
-    // Named parameters - uppercase identifier with colon (atomic like Pest's $)
-    named_parameter: $ => seq(
-      field('name', $.param_name),
-      field('value', $._expression)
-    ),
-
-    // Parameter names - atomic token including the colon
+    // Parameter name - uppercase identifier with colon (atomic)
     param_name: $ => token(seq(
-      /[A-Z][a-zA-Z0-9_.-]*/,
+      /[A-Z_][A-Z0-9_.-!]*/,
       ':',
-      // Negative lookahead for :: (enum syntax)
-      /(?!:)/
+      /(?!:)/ // Negative lookahead for ::
     )),
 
-    // Parameter list for templates
-    parameter_list: $ => seq(
-      '[',
-      optional(seq(
-        $.identifier,
-        repeat(seq(optional(','), $.identifier))
-      )),
-      ']'
-    ),
-
-    // Blocks for wires and templates
-    block: $ => seq(
+    // Shards blocks {...}
+    shards: $ => seq(
       '{',
-      repeat($._item),
+      repeat($._statement),
       '}'
-    ),
-
-    // Sub blocks for control flow - lower precedence than tables
-    sub_block: $ => prec(-1, seq(
-      '{',
-      repeat($._expression),
-      '}'
-    )),
-
-    // Parenthesized expressions for grouping
-    parenthesized_expression: $ => seq(
-      '(',
-      $._expression,
-      ')'
     ),
 
     // All literal types
