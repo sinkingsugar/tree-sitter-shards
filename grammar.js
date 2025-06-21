@@ -191,9 +191,12 @@ module.exports = grammar({
     ),
 
     // Tables {key: value key2: value2} - higher precedence than shards blocks
-    table: $ => prec(1, seq(
+    table: $ => prec(2, seq(
       '{',
-      repeat($.table_entry),
+      optional(seq(
+        $.table_entry,
+        repeat(seq(optional(','), $.table_entry))
+      )),
       '}'
     )),
 
