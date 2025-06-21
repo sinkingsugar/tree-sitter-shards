@@ -8,16 +8,12 @@ module.exports = grammar({
   ],
 
   conflicts: $ => [
-    [$.shard, $.param_name],
-    [$.block, $.const_value],
-    [$.value, $.const_value],
+    [$.table, $.shards_block],
   ],
 
   rules: {
-    // Program is the root rule matching the .pest grammar
-    program: $ => seq(
-      repeat($._statement)
-    ),
+    // Program is the root - just a sequence of statements
+    program: $ => repeat($._statement),
 
     _statement: $ => choice(
       $.assignment,
@@ -27,56 +23,60 @@ module.exports = grammar({
     // Comments - semicolon to end of line
     comment: $ => token(seq(';', /.*/)),
 
-    // Assignment - matches .pest Assignment rule
-    assignment: $ => prec.right(seq(
+    // Assignment: value = var, value >= var, etc.
+    assignment: $ => seq(
+      $.pipeline,
       $.assign_op,
       $.var_name,
       optional('|')
-    )),
+    ),
 
     assign_op: $ => choice('=', '>=', '>>', '>'),
 
-    // Pipeline - core data flow with | operator
+    // Pipeline - the core: value | Shard | Shard(params) | etc.
     pipeline: $ => seq(
       optional('|'),
-      $.block,
-      repeat(seq('|', $.block))
+      $._block,
+      repeat(seq('|', $._block))
     ),
 
-    // Block - matches .pest Block rule
-    block: $ => choice(
-      $.func,
-      $.eval_expr,
-      $.expr,
-      $.enum,
-      $.shard,
-      $.take_table,
-      $.take_seq,
-      $.const_value,
-      $.shards,
+    // Block - any single element in a pipeline
+    _block: $ => choice(
+      $.func_call,        // @include("file")
+      $.eval_expr,        // #(expression)
+      $.expr,             // (expression)
+      $.shard_call,       // Log, Math.Add(1), etc.
+      $.take_table,       // var:key:key2
+      $.take_seq,         // var:1:2
+      $.literal,          // strings, numbers, etc.
+      $.var_name,         // variable references
+      $.shards_block,     // { ... }
     ),
 
-    // Function calls with @ prefix
-    func: $ => seq(
+    // Function calls with @ prefix - @include, @define, @wire, etc.
+    func_call: $ => seq(
       '@',
       $.var_name,
       optional($.params)
     ),
 
     // Eval expressions #(...)
-    eval_expr: $ => seq('#', $.round_parens),
+    eval_expr: $ => seq('#', $.parens),
 
     // Regular expressions (...)
-    expr: $ => $.round_parens,
+    expr: $ => $.parens,
 
-    // Round parentheses containing sequence
-    round_parens: $ => seq('(', repeat($._statement), ')'),
+    // Parentheses containing pipeline
+    parens: $ => seq('(', repeat($._statement), ')'),
 
-    // Shard calls - uppercase identifiers with optional params
-    shard: $ => prec.right(seq(
-      $.upp_iden,
+    // Shard calls - Log, Math.Add(1), Assert.Is(true), etc.
+    shard_call: $ => seq(
+      $.shard_name,
       optional($.params)
-    )),
+    ),
+
+    // Shard names - uppercase, can have dots for namespaces
+    shard_name: $ => /[A-Z][A-Za-z0-9]*(?:\.[A-Z][A-Za-z0-9]*)*/,
 
     // Parameters in parentheses
     params: $ => seq(
@@ -85,86 +85,46 @@ module.exports = grammar({
       ')'
     ),
 
-    // Individual parameter
-    param: $ => seq(
-      optional($.param_name),
-      $.value
+    // Individual parameter - either named (Name: value) or positional
+    param: $ => choice(
+      seq($.param_name, $._block),  // Named: Name: value
+      $._block                      // Positional
     ),
 
-    // Parameter name - uppercase identifier with colon (atomic)
-    param_name: $ => token(seq(
-      /[A-Z_][A-Z0-9_!.-]*/,
-      ':'
-    )),
+    // Parameter name - uppercase with colon
+    param_name: $ => token(seq(/[A-Z][A-Za-z0-9]*/, ':')),
 
     // Shards blocks {...}
-    shards: $ => seq(
+    shards_block: $ => seq(
       '{',
       repeat($._statement),
       '}'
     ),
 
-    // Take table - var:key:key...
+    // Take table - var:key:key2
     take_table: $ => seq(
       $.var_name,
-      repeat1(seq(':', $.iden))
+      repeat1(seq(':', $.identifier))
     ),
 
-    // Take sequence - var:index:index...
+    // Take sequence - var:1:2
     take_seq: $ => seq(
       $.var_name,
       repeat1(seq(':', $.integer))
     ),
 
-    // Value - matches .pest Value rule
-    value: $ => choice(
-      $.take_table,
-      $.take_seq,
-      $.const_value,
-      $.shard,
-      $.enum,
-      $.shards,
-      $.eval_expr,
-      $.expr,
-      $.func,
-    ),
-
-    // Const value - matches .pest ConstValue rule
-    const_value: $ => choice(
-      $.none,
-      $.boolean,
-      $.var_name,
-      $.number,
+    // All literal types
+    literal: $ => choice(
       $.string,
-      $.seq,
+      $.number,
+      $.boolean,
+      $.null,
+      $.sequence,
       $.table,
       $.enum,
     ),
 
-    // All literal types
-    none: $ => choice('none', 'null'),
-    boolean: $ => choice('true', 'false'),
-
-    // Numbers - supporting integers, floats, and hex
-    number: $ => choice(
-      $.hexadecimal,
-      $.float,
-      $.integer,
-    ),
-
-    hexadecimal: $ => token(seq('0x', /[0-9a-fA-F]+/)),
-    float: $ => token(seq(
-      optional(choice('+', '-', '~')),
-      /\d+/,
-      '.',
-      /\d+/
-    )),
-    integer: $ => token(seq(
-      optional(choice('+', '-', '~')),
-      /\d+/
-    )),
-
-    // String literals - simple and complex
+    // Strings
     string: $ => choice(
       $.simple_string,
       $.complex_string,
@@ -185,14 +145,39 @@ module.exports = grammar({
       '"""'
     )),
 
-    // Sequences - [item1 item2 ...]
-    seq: $ => seq(
+    // Numbers
+    number: $ => choice(
+      $.hex_number,
+      $.float,
+      $.integer,
+    ),
+
+    hex_number: $ => token(seq('0x', /[0-9a-fA-F]+/)),
+    
+    float: $ => token(seq(
+      optional(choice('+', '-', '~')),
+      /\d+/,
+      '.',
+      /\d+/
+    )),
+    
+    integer: $ => token(seq(
+      optional(choice('+', '-', '~')),
+      /\d+/
+    )),
+
+    // Booleans and null
+    boolean: $ => choice('true', 'false'),
+    null: $ => choice('none', 'null'),
+
+    // Sequences [item1 item2 ...]
+    sequence: $ => seq(
       '[',
-      repeat($.value),
+      repeat($._block),
       ']'
     ),
 
-    // Tables - {key: value key2: value2} - higher precedence than shards
+    // Tables {key: value key2: value2} - higher precedence than shards blocks
     table: $ => prec(1, seq(
       '{',
       repeat($.table_entry),
@@ -201,38 +186,25 @@ module.exports = grammar({
 
     table_entry: $ => seq(
       $.table_key,
-      $.value
+      $._block
     ),
 
     table_key: $ => choice(
-      seq($.none, ':'),
-      seq($.iden, ':'), // Tree-sitter will handle precedence
+      seq($.null, ':'),
+      seq($.identifier, ':'),
       seq($.var_name, ':'),
-      seq($.const_value, ':'),
+      seq($.string, ':'),
+      seq($.number, ':'),
     ),
 
     // Enums - UPPER::variant
     enum: $ => token(seq(
-      /[A-Z][A-Z0-9_]*/,
+      /[A-Z][A-Za-z0-9]*/,
       '::',
-      /[A-Z0-9_]+/
+      /[A-Za-z0-9]+/
     )),
 
-    // Identifiers
-    // Uppercase identifiers for shards and param names
-    upp_iden: $ => token(seq(
-      optional('_'),
-      /[A-Z]/,
-      /[A-Z0-9_!.-]*/
-    )),
-
-    // General identifiers for table keys etc
-    iden: $ => token(seq(
-      choice(/[A-Za-z]/, '_', '*'),
-      /[A-Z0-9_.-]*/
-    )),
-
-    // Variable names - lowercase with namespaces
+    // Variable names - lowercase, can have namespaces with /
     var_name: $ => seq(
       $.low_iden,
       repeat(seq('/', $.low_iden))
@@ -243,13 +215,19 @@ module.exports = grammar({
       seq(
         optional('_'),
         /[a-z]/,
-        /[A-Z0-9_.-]*/
+        /[A-Za-z0-9_.-]*/
       ),
       seq(
         '$',
-        /[A-Z0-9]/,
-        /[A-Z0-9_.-]*/
+        /[A-Za-z0-9]/,
+        /[A-Za-z0-9_.-]*/
       )
+    )),
+
+    // General identifiers
+    identifier: $ => token(seq(
+      choice(/[A-Za-z]/, '_', '*'),
+      /[A-Za-z0-9_.-]*/
     )),
   }
 });
