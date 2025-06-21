@@ -114,17 +114,17 @@ module.exports = grammar({
       '}'
     ),
 
-    // Take table - var:key:key2
-    take_table: $ => seq(
-      $.var_name,
-      repeat1(seq(':', $.identifier))
-    ),
+    // Take table - var:key:key2 (no spaces)
+    take_table: $ => token(seq(
+      /[a-z_$][A-Za-z0-9_.-]*(?:\/[a-z_$][A-Za-z0-9_.-]*)*/,
+      repeat1(seq(':', /[A-Za-z_*][A-Za-z0-9_.-]*/))
+    )),
 
-    // Take sequence - var:1:2
-    take_seq: $ => seq(
-      $.var_name,
-      repeat1(seq(':', $.integer))
-    ),
+    // Take sequence - var:1:2 (no spaces)
+    take_seq: $ => token(seq(
+      /[a-z_$][A-Za-z0-9_.-]*(?:\/[a-z_$][A-Za-z0-9_.-]*)*/,
+      repeat1(seq(':', /\d+/))
+    )),
 
     // All literal types
     literal: $ => choice(
