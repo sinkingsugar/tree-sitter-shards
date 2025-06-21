@@ -9,6 +9,8 @@ module.exports = grammar({
 
   conflicts: $ => [
     [$.table, $.shards_block],
+    [$.take_seq, $.table_key],
+    [$.take_table, $.table_key],
   ],
 
   rules: {
