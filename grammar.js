@@ -9,6 +9,8 @@ module.exports = grammar({
 
   conflicts: $ => [
     [$.shard, $.param_name],
+    [$.block, $.const_value],
+    [$.value, $.const_value],
   ],
 
   rules: {
