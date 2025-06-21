@@ -98,8 +98,8 @@ module.exports = grammar({
 
     // Individual parameter - either named (Name: value) or positional
     param: $ => choice(
-      seq($.param_name, $._block),  // Named: Name: value
-      $._block                      // Positional
+      seq($.param_name, $._value),  // Named: Name: value
+      $._value                      // Positional
     ),
 
     // Parameter name - uppercase with colon
