@@ -92,7 +92,7 @@ module.exports = grammar({
 
     // Parameter name - uppercase identifier with colon (atomic)
     param_name: $ => token(seq(
-      /[A-Z_][A-Z0-9_.-!]*/,
+      /[A-Z_][A-Z0-9_.!-]*/,
       ':',
       /(?!:)/ // Negative lookahead for ::
     )),
