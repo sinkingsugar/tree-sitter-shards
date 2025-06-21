@@ -28,12 +28,11 @@ module.exports = grammar({
     comment: $ => token(seq(';', /.*/)),
 
     // Assignment - matches .pest Assignment rule
-    assignment: $ => seq(
-      optional($.pipeline), // Optional pipeline before assignment
+    assignment: $ => prec.right(seq(
       $.assign_op,
       $.var_name,
-      optional('|') // Optional pipe after assignment
-    ),
+      optional('|')
+    )),
 
     assign_op: $ => choice('=', '>=', '>>', '>'),
 
