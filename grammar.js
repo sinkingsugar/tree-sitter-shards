@@ -74,10 +74,10 @@ module.exports = grammar({
     round_parens: $ => seq('(', repeat($._statement), ')'),
 
     // Shard calls - uppercase identifiers with optional params
-    shard: $ => seq(
+    shard: $ => prec.right(seq(
       $.upp_iden,
       optional($.params)
-    ),
+    )),
 
     // Parameters in parentheses
     params: $ => seq(
